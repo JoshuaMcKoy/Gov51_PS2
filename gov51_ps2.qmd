@@ -4,14 +4,13 @@ format: pdf
 editor: visual
 ---
 
-## 1 Part 1: The original Study (20 Points)
+# 1 Part 1: The original Study (20 Points)
 
-*In this section, you’ll analyze LaCour’s data as if the study were real. This is what researchers did
-when the paper first came out.*
+*In this section, you’ll analyze LaCour’s data as if the study were real. This is what researchers did when the paper first came out.*
 
-**1.1 Exploring the Experiment**
+## **1.1 Exploring the Experiment**
 
-**1.1.1 Load packages and data**
+### **1.1.1 Load packages and data**
 
 ```{r}
 library(tidyverse)
@@ -20,8 +19,7 @@ gay <- read_csv("data/raw/gay.csv")
 head(gay)
 ```
 
-Q1.1 (3 points): How many total observations are in gay.csv? How many unique values does
-study take? List all the treatment conditions in the treatment variable.
+### **Q1.1 (3 points): How many total observations are in gay.csv? How many unique values does study take? List all the treatment conditions in the treatment variable.**
 
 ```{r}
 nrow(gay)
@@ -29,10 +27,9 @@ length(unique(gay$study))
 gay |> distinct(treatment)
 ```
 
-There are 69,592 total observations and two unique study values in gay.csv. Additionally, there are five different treatment conditions in the treatment condition: (1) No Contact, (2) Recycling Script by Gay Canvaser, (3) Same-Sex Marriage Script by Gay Canvaser, (4) Recycling Script by Straight Canvaser, and (5) Same-Sex Marriage Script by Straight Canvaser.
+There are 69,592 total observations and two unique study values in gay.csv. Additionally, there are five different treatment conditions in the treatment condition: (1) No Contact, (2) Recycling Script by Gay Canvasser, (3) Same-Sex Marriage Script by Gay Canvasser, (4) Recycling Script by Straight Canvasser, and (5) Same-Sex Marriage Script by Straight Canvasser.
 
-Q1.2 (3 points): Filter to Study 1, Wave 1 only. Calculate the mean of ssm (same-sex marriage attitude, scored 1–5) for each treatment group using group_by() and summarize(). Which
-treatment group shows the highest average support?
+### **Q1.2 (3 points): Filter to Study 1, Wave 1 only. Calculate the mean of ssm (same-sex marriage attitude, scored 1–5) for each treatment group using group_by() and summarize(). Which treatment group shows the highest average support?**
 
 ```{r}
 library(dplyr)
@@ -42,4 +39,195 @@ s1w1 |> group_by(treatment) |>
   summarize(mean_ssm = mean(ssm, na.rm = TRUE))
 ```
 
-The Recycling Script by Gay Canvaser treatment group shows the highest average same-sex marriage support, as measured
+The Recycling Script by Gay Canvasser treatment group shows the highest average same-sex marriage support, as measured by same-sex marriage attitude.
+
+### **Q1.3 (3 points): Still using Study 1, Wave 1, calculate the standard deviation of ssm within each treatment group. Are the standard deviations roughly similar across groups? Why is this important in a randomized experiment? (2–3 sentences)**
+
+```{r}
+s1w1 |> group_by(treatment) |>
+  summarize(mean_ssm = mean(ssm, na.rm = TRUE),
+            sd_ssm = sd(ssm, na.rm = TRUE))
+```
+
+*Your interpretation:*
+
+The standard deviations are roughly similar across groups, ranging from 1.67 to 1.70. Similar standard deviations is important in a randomized experiment because it suggests that the different treatment groups have similar variability. In particular, for randomized experiments, we want for the treatment and control groups to have similar pre-treatment statistics (mean, standard deviation, etc.); thus, if the standard deviations are similar, it demonstrates that the only systematic difference between the groups is the treatment itself.
+
+### **Q1.4 (3 points): Create a bar plot of the mean ssm by treatment group (Study 1, Wave 1) using ggplot() with geom_col(). Hint: First create a summary data frame with the means, then plot it.**
+
+```{r}
+library(ggplot2)
+
+s1w1_means <- s1w1 |>
+  group_by(treatment) |>
+  summarize(mean_ssm = mean(ssm, na.rm = TRUE))
+
+ggplot(s1w1_means, 
+       aes(x = reorder(treatment, mean_ssm), 
+           y = mean_ssm)) +
+  geom_col() + 
+  labs(title = "Average Support for Same-Sex Marriage by Treatment Group",
+       x = "Treatment Group",
+       y = "Average SSM") +
+  coord_flip()
+```
+
+## **1.2 Checking Balance and Comparing Outcomes**
+
+### **Q1.5 (4 points): A well-run randomized experiment should produce groups that look similar at baseline. Filter gay.csv to Study 1, Wave 1. Compare the “Same-Sex Marriage Script by Gay Canvasser” group and the “No Contact” group:**
+
+```{r}
+s1w1_compare <- s1w1 |>
+  filter(treatment %in% c("Same-Sex Marriage Script by Gay Canvasser",
+                          "No Contact"))
+
+summary_s1w1_compare <- s1w1_compare |>
+  group_by(treatment) |>
+  summarize(mean_ssm = mean(ssm, na.rm = TRUE),
+            sd_ssm = sd(ssm, na.rm = TRUE))
+
+summary_s1w1_compare
+
+mean_ssmgay <- summary_s1w1_compare$mean_ssm[summary_s1w1_compare$treatment ==
+  "Same-Sex Marriage Script by Gay Canvasser"]
+
+mean_no <- summary_s1w1_compare$mean_ssm[summary_s1w1_compare$treatment ==
+  "No Contact"]
+
+sd_ssmgay <- summary_s1w1_compare$sd_ssm[summary_s1w1_compare$treatment ==
+  "Same-Sex Marriage Script by Gay Canvasser"]
+
+sd_no <- summary_s1w1_compare$sd_ssm[summary_s1w1_compare$treatment ==
+  "No Contact"]
+
+std_diff_mns <- (mean_ssmgay - mean_no) / sqrt((sd_ssmgay^2 + sd_no^2) / 2)
+
+std_diff_mns
+```
+
+*Your interpretation:*
+
+Given that the absolute value of the standard difference in means between these two treatment groups is smaller than 0.25 (-.010), there is a good balance, suggesting that these two groups are similar at baseline. Additionally, their mean values and standard deviations both only differ by approximately 0.02 unites, which is incredibly marginal, indicating that these two groups are very similar at baseline and can be used for comparison after treatment.
+
+### **Q1.6 (4 points): Now look at the outcomes. Filter to Study 1, Wave 2 only. Calculate the mean ssm for the gay canvasser group and the No Contact group. What is the difference in means (gay canvasser minus no contact)?**
+
+Interpret: since the groups were balanced at baseline, what does a difference at Wave 2 suggest? (2–3 sentences)
+
+```{r}
+s1w2 <- gay |>
+  filter(study == 1, wave == 2)
+s1w2_compare <- s1w2 |>
+  filter(treatment %in% c("Same-Sex Marriage Script by Gay Canvasser",
+                          "No Contact"))
+
+summary_s1w2_compare <- s1w2_compare |>
+  group_by(treatment) |>
+  summarize(mean_ssm = mean(ssm, na.rm = TRUE),
+            sd_ssm = sd(ssm, na.rm = TRUE))
+
+mean_ssmgay_s1w2 <- summary_s1w2_compare$mean_ssm[summary_s1w2_compare$treatment == "Same-Sex Marriage Script by Gay Canvasser"]
+
+mean_no_s1w2 <- summary_s1w2_compare$mean_ssm[summary_s1w2_compare$treatment == "No Contact"]
+
+diff_means_s1w2 <- mean_ssmgay_s1w2 - mean_no_s1w2
+diff_means_s1w2
+```
+
+*Your interpretation:*
+
+At Wave 2, the mean support for same-sex marriage is approximately 0.10 points higher in the gay canvasser group than in the no-contact group. Given that the two treatment groups were similar at baseline, this difference suggests a causal effect of the treatment rather than prior differences in the samples. In particular, this data indicates that the gay canvasser may have a stronger positive impact on attitude change than no contact.
+
+# 2 Part 2: The Forensic Discovery (30 points)
+
+Broockman, Kalla, and Aronow showed that LaCour fabricated his data — and they caught him using exactly the tools from this course: histograms, means, standard deviations, and correlations. You’ll now retrace their steps.
+
+## 2.1 The Baseline Distribution
+
+### Q2.1 (3 points): Load gayreshaped.csv and ccap2012.csv. Report the number of observations and column names for each dataset. In gayreshaped.csv, the variables therm1 through therm4 represent feeling thermometer scores (0–100) toward gay men and lesbians, measured at each survey wave.
+
+```{r}
+gay_reshaped <- read_csv("data/raw/gayreshaped.csv")
+ccap <- read_csv("data/raw/ccap2012.csv")
+
+dim(gay_reshaped)
+dim(ccap)
+```
+
+The gayreshaped dataset has 11,948 observations and 6 columns: study, treatment, and therm1-4. The ccap dataset has 43,998 observations and 3 columns: an unnamed column, caseid, and gaytherm.
+
+### Q2.2 (5 points): Extract the baseline feeling thermometer (therm1) for Study 1 from gayreshaped.csv. Calculate its mean, median, and standard deviation. Then do the same for gaytherm from ccap2012.csv (remove NAs). Report both sets of statistics side by side. What do you notice? (1–2 sentences)
+
+```{r}
+baseline_study1 <- gay_reshaped |>
+  filter(study == 1) |>
+  pull(therm1)
+
+study1_stats <- c(mean   = mean(baseline_study1, na.rm = TRUE),
+                  median = median(baseline_study1, na.rm = TRUE),
+                  sd     = sd(baseline_study1, na.rm = TRUE))
+
+ccap_stats <- c(
+  mean   = mean(ccap$gaytherm, na.rm = TRUE),
+  median = median(ccap$gaytherm, na.rm = TRUE),
+  sd     = sd(ccap$gaytherm, na.rm = TRUE))
+
+rbind(Study1 = study1_stats,
+      CCAP    = ccap_stats)
+```
+
+*What do you notice?*
+
+The mean and standard deviation of the baseline thermometer scores are incredibly similar to those in the CCAP data. This suggests that the experimental sample closely resembles the national sample in attitudes toward gay people.
+
+### Q2.3 (5 points): Create side-by-side histograms comparing the LaCour Study 1 baseline (therm1) and the CCAP data (gaytherm). Use the same bin breaks for both: breaks = seq(0, 100, by = 5).
+
+Hint: Combine the two datasets into one data frame with a column indicating the source, then use
+ggplot() with facet_wrap().
+
+Do these look like they came from different populations? (2–3 sentences)
+
+```{r}
+study1_df <- gay_reshaped |>
+  filter(study == 1) |>
+  select(score = therm1) |>
+  mutate(source = "Study 1")
+
+ccap_df <- ccap |>
+  select(score = gaytherm) |>
+  mutate(source = "CCAP")
+
+combined_df <- bind_rows(study1_df, ccap_df)
+
+combined_df <- combined_df |>
+  filter(!is.na(score))
+
+ggplot(combined_df, aes(x = score)) +
+  geom_histogram(breaks = seq(0, 100, by = 5),
+                 color = "black",
+                 fill = "pink") +
+  facet_wrap(~ source) +
+  labs(title = "Baseline Feeling Thermometer Distributions",
+       x = "Feeling Thermometer (0–100)",
+       y = "Count")
+```
+
+This two histograms looks very similar in general shape. In particular, they both show clustering around 0, 50, and 100, with comparable variability. From these two histograms, there is little obvious visual evidence that would suggest that the two samples differ substantially in baseline attitudes.
+
+## 2.2 Re-test Reliability
+
+*When real people take the same survey twice, their answers correlate — but not perfectly. People’s
+moods change, they round differently, they misread questions. A re-test correlation of 0.95–0.97 is
+normal for feeling thermometers. A correlation near 1.0 is suspicious.*
+
+### Q2.4 (6 points): For both the Study 1 and Study 2 control groups (“No Contact”), calculate:
+
+-   \(a\) The correlation between therm1 and therm2 (use cor() with use = "complete.obs")
+
+-   \(b\) The standard deviation of the within-person change (therm2 - therm1)
+
+Present your results side by side. A re-test correlation of 0.95–0.97 is typical for real feeling
+thermometer data. Which study shows a more plausible pattern, and why? (3–4 sentences)
+
+```{r}
+
+```
