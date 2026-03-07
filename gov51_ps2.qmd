@@ -229,5 +229,219 @@ Present your results side by side. A re-test correlation of 0.95–0.97 is typic
 thermometer data. Which study shows a more plausible pattern, and why? (3–4 sentences)
 
 ```{r}
+gr_control <- gay_reshaped |>
+  filter(treatment == "No Contact")
 
+gr_control_s1 <- gr_control |>
+  filter(study == 1)
+
+gr_control_s2 <- gr_control |>
+  filter(study == 2)
+
+#A
+cor_s1 <- cor(gr_control_s1$therm1,
+              gr_control_s1$therm2,
+              use = "complete.obs")
+
+cor_s2 <- cor(gr_control_s2$therm1,
+              gr_control_s2$therm2,
+              use = "complete.obs")
+
+#B
+change_s1 <- gr_control_s1$therm2 - gr_control_s1$therm1
+change_s2 <- gr_control_s2$therm2 - gr_control_s2$therm1
+
+sd_change_s1 <- sd(change_s1, na.rm = TRUE)
+sd_change_s2 <- sd(change_s2, na.rm = TRUE)
+
+rbind(Study1 = c(correlation = cor_s1,
+             sd_change   = sd_change_s1),
+      Study2 = c(correlation = cor_s2,
+             sd_change   = sd_change_s2))
 ```
+
+*Your interpretation:*
+
+Study 2 shows a more plausible pattern. This is because it's re-test correlation is 0.973, falling close outside the 0.95-0.97 range for a typical feeling thermometer. On the contrary, Study 1 has an extremely high correlation (0.998) and a decently small standard deviation of change. I would assume that a lmost perfect consistency in this way is statistically unlikely in real survey data.
+
+### Q2.5 (5 points): Create two scatter plots side by side:
+
+\(a\) Study 1 control group: therm1 (x-axis) vs therm2 (y-axis), with a 45-degree line
+(b) Study 2 control group: therm1 (x-axis) vs therm2 (y-axis), with a 45-degree line
+Describe the differences. Which looks more like real longitudinal data, and why? (3–4 sentences)
+
+```{r}
+gr_control_therms <- gr_control |>
+  select(study, therm1, therm2)
+
+ggplot(gr_control_therms, aes(x = therm1, y = therm2)) +
+  geom_point(alpha = 0.4) +
+  geom_abline(slope = 1, intercept = 0, color = "red") +
+  facet_wrap(~ study) +
+  labs(title = "Therm1 vs Therm2 (Control Group)",
+       x = "Therm1",
+       y = "Therm2")
+```
+
+*Your interpretation:*
+
+In Study 1, the points lie almost perfectly along the line of best fit, showing no deviation between Therm1 and Therm2. Additionally, the responses seem to cluster around 0, 50, and 100, with little randomness. In Study 2, there is a strong positive relationship but with noticeable scatter around the line of best fit, indicating realistic measurement error and natural variation. Therefore, I would say that Study 2 looks more like real longitudinal data.
+
+### Q2.6 (6 points): You’ve now found three irregularities:
+
+1.  The baseline distributions match an existing national survey
+
+2.  The re-test correlations are implausibly high (Study 1)
+
+3.  The within-person changes are implausibly small (Study 1)
+
+In 4–5 sentences, explain why these three findings together suggest the data were fabricated rather
+than collected in a real experiment. Use specific numbers from your analysis. Why would a
+fabricator produce data with these properties?
+*Your interpretation:*
+
+Together, these three findings suggest that the data was fabricated rather than collected. First, the baseline thermometer distribution in Study 1 was almost perfectly matched to the national CCAP data (means of 58.38 and 58.71, standard deviations of 28.50 and 29.37), which is strangely exact for an independent experiment. Second, the re-test correlation in Study 1 is approximately 0.998, which is far above the 0.95-0.97 range observed in real survey data. Last, the standard deviation of change is 1.99, suggesting little individual-level variation over tine. A fabricator would produce data with these properties because they would want to make the data look clean, realistic, and persuasive, but without appreciating how real survey data behaves. However, it is the data's unnatural smoothness that gives away it's fabrication.
+
+# 3 Part 3: What Real Data Looks Like (25 points)
+
+*You’ve found irregularities in Study 1. Now analyze Study 2 and see if the same patterns hold.*
+
+## 3.1 Comparing Baselines
+
+### Q3.1 (3 points): Filter gayreshaped.csv to Study 2. How many observations? Calculate the mean and SD of therm1 (baseline) for the treatment group and the control group separately
+
+```{r}
+gr_s2 <- gay_reshaped |>
+  filter(study == 2)
+
+nrow(gr_s2)
+
+gr_s2_stats <- gr_s2 |>
+  group_by(treatment) |>
+  summarize(mean_therm1 = mean(therm1, na.rm = TRUE),
+            sd_therm1 = sd(therm1, na.rm = TRUE))
+
+gr_s2_stats
+```
+
+There are 2,441 observations in Study 2 in this dataset. The mean of therm1 (baseline) is 57.89 for the control group and 59.35 for the treatment group, which suggests slight baseline difference but only marginal. The standard deviation is approximately 28 for both treatment groups.
+
+### Q3.2 (3 points): Create side-by-side histograms of Study 1 baseline (therm1) and Study 2 baseline (therm1), using the same bins as before. How do they compare visually? (2–3 sentences)
+
+```{r}
+gr_s1_df <- gay_reshaped |>
+  filter(study == 1) |>
+  select(score = therm1) |>
+  mutate(study_label = "Study 1")
+
+gr_s2_df <- gay_reshaped |>
+  filter(study == 2) |>
+  select(score = therm1) |>
+  mutate(study_label = "Study 2")
+
+combined_baseline <- bind_rows(gr_s1_df, gr_s2_df)
+
+ggplot(combined_baseline, aes(x = score)) +
+  geom_histogram(breaks = seq(0, 100, by = 5),
+                 color = "black",
+                 fill = "pink") +
+  facet_wrap(~ study_label) +
+  labs(title = "Baseline Therm1 Distributions in Studies 1 and 2",
+       x = "Feeling Thermometer (0–100)",
+       y = "Count")
+```
+
+*Your interpretation:*
+
+Similar to the baseline thermometer score distribution between Study 1 and the CCAP data, these two studies have similar overall centers and spreads, showing strong clustering around 0, 50, and 100. That said, the clustering appears to be stronger in Study 1. Study 2's distribution is comparatively smoother and more gradually diapered across the scale.
+
+## 3.2 Checking Balance and Comparing Outcomes in Study 2
+
+### Q3.3 (3 points): Filter gayreshaped.csv to Study 2, keeping only the “Same-Sex Marriage Script by Gay Canvasser” and “No Contact” groups. Check balance at baseline: calculate the mean and SD of therm1 for each group and the standardized difference in means (same formula as Q1.5). Do the groups look balanced? (1–2 sentences)
+
+```{r}
+#Balance at Baseline
+grs2_subset <- gay_reshaped |>
+  filter(study == 2,
+         treatment %in% c("Same-Sex Marriage Script by Gay Canvasser",
+                          "No Contact"))
+grs2_stats <- grs2_subset |>
+  group_by(treatment) |>
+  summarize(mean_therm1 = mean(therm1, na.rm = TRUE),
+            sd_therm1 = sd(therm1, na.rm = TRUE))
+
+grs2_stats
+
+#Standardized Difference in Means
+mean_treat <- grs2_stats$mean_therm1[grs2_stats$treatment == "Same-Sex Marriage Script by Gay Canvasser"]
+
+mean_control <- grs2_stats$mean_therm1[grs2_stats$treatment == "No Contact"]
+
+sd_treat <- grs2_stats$sd_therm1[grs2_stats$treatment == "Same-Sex Marriage Script by Gay Canvasser"]
+
+sd_control <- grs2_stats$sd_therm1[grs2_stats$treatment == "No Contact"]
+
+std_diff_grs2 <- (mean_treat - mean_control) / sqrt((sd_treat^2 + sd_control^2) / 2)
+
+std_diff_grs2
+```
+
+*Your interpretation:*
+
+Yes, the groups look balanced, given that the standardized difference in means is only 0.051, which is very small, and the standard deviations are incredibly similar. From these statistics, one can infer that there was successful randomization.
+
+### Q3.4 (3 points): Now compare outcomes. Calculate the mean therm2 (post-conversation) for each group. What is the difference in post-period means (gay canvasser minus no contact)?
+
+```{r}
+grs2_post <- grs2_subset |>
+  group_by(treatment) |>
+  summarize(mean_therm2 = mean(therm2, na.rm = TRUE))
+
+grs2_post
+
+mean_treat_post <- grs2_post$mean_therm2[grs2_post$treatment == "Same-Sex Marriage Script by Gay Canvasser"]
+
+mean_control_post <- grs2_post$mean_therm2[grs2_post$treatment == "No Contact"]
+
+diff_grs2_post <- mean_treat_post - mean_control_post
+
+diff_grs2_post
+```
+
+*Your interpretation:*
+
+The difference in post-period means is approximately 3.57 points.
+
+## 3.3 Uncertainty Around the Difference
+
+### Q3.5 (4 points): Calculate the standard error of the difference in post-period means from Q3.4.
+
+Does the CI include zero? What does this tell you about whether the groups differ after the conversations?
+
+```{r}
+grs2_post_stats <- grs2_subset |>
+  group_by(treatment) |>
+  summarize(mean_therm2 = mean(therm2, na.rm = TRUE),
+            sd_therm2 = sd(therm2, na.rm = TRUE),
+            n = sum(!is.na(therm2)))
+
+grs2_post_stats
+
+sd_treat <- grs2_post_stats$sd_therm2[grs2_post_stats$treatment == "Same-Sex Marriage Script by Gay Canvasser"]
+n_treat <- grs2_post_stats$n[grs2_post_stats$treatment == "Same-Sex Marriage Script by Gay Canvasser"]
+
+sd_control <- grs2_post_stats$sd_therm2[grs2_post_stats$treatment == "No Contact"]
+n_control <- grs2_post_stats$n[grs2_post_stats$treatment == "No Contact"]
+
+SE <- sqrt((sd_treat^2 / n_treat) + (sd_control^2 / n_control))
+SE
+
+CI_low  <- diff_grs2_post - 1.96 * SE
+CI_high <- diff_grs2_post + 1.96 * SE
+
+c(CI_low = CI_low, CI_high = CI_high)
+```
+
+*Your interpretation:*
+
+The standard error of the difference in post-period means from Q3.4 is 1.24. The CI does NOT include zero, ranging from 1.13 to 6.00 instead. This tells us that we can reject the null hypothesis of no difference between the two groups at the 5% level, suggesting that the gay canvasser treatment actually did lead to a statistically significant increase in post-period thermometer scores relative to the control group.
