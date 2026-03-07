@@ -445,3 +445,52 @@ c(CI_low = CI_low, CI_high = CI_high)
 *Your interpretation:*
 
 The standard error of the difference in post-period means from Q3.4 is 1.24. The CI does NOT include zero, ranging from 1.13 to 6.00 instead. This tells us that we can reject the null hypothesis of no difference between the two groups at the 5% level, suggesting that the gay canvasser treatment actually did lead to a statistically significant increase in post-period thermometer scores relative to the control group.
+
+## 3.4 Tracking Attitudes Over Time
+
+### Q3.6 (4 points): For the Study 2 control group, calculate the correlation between therm1 and each subsequent wave: therm2, therm3, and therm4. Use cor() with use = "complete.obs".
+
+Do the correlations decay over time (i.e., do more distant waves correlate less with baseline)? What does this pattern tell you about the stability of real survey measurements? (2–3 sentences)
+
+```{r}
+grs2_control <- gay_reshaped |>
+  filter(study == 2,
+         treatment == "No Contact")
+
+cor_t2 <- cor(grs2_control$therm1,
+              grs2_control$therm2,
+              use = "complete.obs")
+
+cor_t3 <- cor(grs2_control$therm1,
+              grs2_control$therm3,
+              use = "complete.obs")
+
+cor_t4 <- cor(grs2_control$therm1,
+              grs2_control$therm4,
+              use = "complete.obs")
+
+c(therm2 = cor_t2,
+  therm3 = cor_t3,
+  therm4 = cor_t4)
+```
+
+*Your interpretation:*
+
+In real longitudinal survey data, we would expect to see the corellation decay over time, which we do see here, even though it's just marginal. In this dataset, the dat remains relatively high for each wave, with a slight dip at the third thermometer. This pattern indicates that attitudes are highly stable over time but still demonstrate some natural fluctuation and decay.
+
+### Q3.7 (5 points): You’ve now analyzed fabricated data (Study 1), caught the fraud, and examined more realistic data (Study 2). In 5–6 sentences, discuss:
+
+-   What makes Study 2’s data different from Study 1’s data? Be specific about which statistics
+    differ and by how much.
+
+-   Why is it important that real treatment effects are smaller and messier than fabricated ones?
+
+-   What role did simple measurement tools (mean, SD, histograms, correlations) play in detecting the fraud?
+
+*Your reflection:*
+
+In Study 1, the re-test correlation between the first and second attitude thermometers was incredibly high (0.99) and the standard deviation of the the within-person change was approximately two points, suggesting that there was little individual-level variation in the dataset. On the other hand, Study 2's correlation was 0.973 and the standard deviation of change was around 6.6, which falls closer to the 0.95-0.97 range observed in real survey data.
+
+Additionally, Study 1's baseline distribution closely resembled a national survey almost identically and showed strong clustering around 0, 50, and 100, whereas Study 2 had a smoother distribution of data. It's important that real treatment effects are smaller and messier than fabricated ones because human behavior cannot be perfectly measured and we are subject to randomness and fluctuation, allowing for fabricated data to appear oddly clean in comparison.
+
+Simple measurement tools played a huge role in detecting the fraud, as they allowed us to see patterns that were statistically implausible.
