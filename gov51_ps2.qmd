@@ -494,3 +494,130 @@ In Study 1, the re-test correlation between the first and second attitude thermo
 Additionally, Study 1's baseline distribution closely resembled a national survey almost identically and showed strong clustering around 0, 50, and 100, whereas Study 2 had a smoother distribution of data. It's important that real treatment effects are smaller and messier than fabricated ones because human behavior cannot be perfectly measured and we are subject to randomness and fluctuation, allowing for fabricated data to appear oddly clean in comparison.
 
 Simple measurement tools played a huge role in detecting the fraud, as they allowed us to see patterns that were statistically implausible.
+
+# 4 Part 4: Formalizing the Evidence with Regression (25 points)
+
+Now formalize your findings using regression.
+
+## 4.1 Regression as a Fraud Detector
+
+### Q4.1 (5 points): For the Study 1 control group, fit a linear regression predicting therm2 from therm1:
+
+Store the result as fit_s1 and display the summary. Report the slope (𝛽̂1), the R-squared, and the residual standard error.
+
+```{r}
+grs1_control <- gay_reshaped |>
+  filter(study == 1,
+         treatment == "No Contact")
+
+fit_s1 <- lm(therm2 ~ therm1, 
+             data = grs1_control)
+
+summary(fit_s1)
+```
+
+The slope is 0.992, the R-squared is 0.995, and the residual standard error is 1.976.
+
+### Q4.2 (5 points): Repeat Q4.1 for the Study 2 control group. Store as fit_s2. Report the same three quantities: slope, R-squared, and residual standard error.
+
+Compare the two models. In fabricated data, we’d expect 𝛽̂1 ≈ 1 and 𝑅2 ≈ 1 because the “followup” data is just a copy of the baseline with tiny noise added. In real data, we’d expect regression
+to the mean: 𝛽̂1 \< 1 and lower 𝑅2. Which pattern do you see? (3–4 sentences)
+
+```{r}
+grs2_control <- gay_reshaped |>
+  filter(study == 2,
+         treatment == "No Contact")
+
+fit_s2 <- lm(therm2 ~ therm1, 
+             data = grs2_control)
+
+summary(fit_s2)
+```
+
+*Your interpretation:*
+
+The slope is 0.969, the R-squared is 0.948, and the residual standard error is 6.547.
+
+In Study 1, the slope is almost exactly 1 and the R-squared is also extremely close to 1, indicating that therm2 is a very close copy to therm1, which suggests that the data may be fabricated. In contrast, Study 2 shows a slope marginally below 1 (0.069) and a lower R-squared value (0.948), and a substantially SE (6.547), reflecting more realistic measurement error. In comparison, Study 2 shows the pattern expected in real survey data, while Study 1 seems less plausible.
+
+### Q4.3 (5 points): Now use regression to compare the two groups in Study 2. Create a binary variable treated that equals 1 for the “Same-Sex Marriage Script by Gay Canvasser” group and 0 for the “No Contact” group. 
+
+Then fit: therm2𝑖 = 𝛽0 + 𝛽1 × treated𝑖 + 𝜖𝑖
+Report 𝛽̂1, its standard error, t-statistic, and p-value. Compare 𝛽̂1 to the difference in means you calculated in Q3.4 — what do you notice? What does 𝛽̂0 estimate? Is the difference between groups statistically significant at 𝛼 = 0.05?
+*Note: Filter to only the gay canvasser and no contact groups before running the regression.*
+
+```{r}
+grs2_reg <- gay_reshaped |>
+  filter(study == 2,
+         treatment %in% c("Same-Sex Marriage Script by Gay Canvasser",
+                          "No Contact")) |>
+  mutate(treated = ifelse(treatment == "Same-Sex Marriage Script by Gay Canvasser", 1, 0))
+
+fit_grs2_treat <- lm(therm2 ~ treated, data = grs2_reg)
+
+summary(fit_grs2_treat)
+```
+
+*Your interpretation:*
+
+The coefficient/slope is 3.568, the standard error is 1.242, the t-statistic is 2.872, and the p-value is 0.004.
+
+The 𝛽̂1 value is the same as the difference in means calculated in Q3.4 (3.568). The 𝛽̂0 value is 57.635 and estimates the control group mean since a treated value of 0 means the observation is in the control group. The difference between groups is statistically significant, given that the p-value (0.004) is far below the 0.05.
+
+That said, I'd point out that the R-squared value (0.004) is very small, suggesting that the treatment may only explain a small percentage of the variance in data.
+
+## 4.3 Controlling for Baseline Attitudes
+
+### Q4.4 (5 points): Add therm1 as a control variable:
+
+therm2𝑖 = 𝛽0 + 𝛽1 × treated𝑖 + 𝛽2 × therm1𝑖 + 𝜖𝑖
+Report the coefficient on treated, its standard error, t-statistic, and p-value. Compare this to your results from Q4.3:
+
+-   Did the estimate of 𝛽̂1 change much?
+
+-   Did the standard error change? In which direction?
+
+-   Why does controlling for baseline attitudes improve precision? (2–3 sentences)
+
+```{r}
+fit_grs2_reg2 <- lm(therm2 ~ treated + therm1, data = grs2_reg)
+summary(fit_grs2_reg2)
+```
+
+*Your interpretation:*
+
+The coefficient on treated is 2.459, the standard error is 0.341, the t-statistic is 7.21, and the p-value is 7.76e\^-13.
+
+The estimate of 𝛽̂1 changed from 3.568 to 2.459, showing that the estimated treatment effect is smaller once we control for the baseline differences in attitude.
+
+The standard error decreased from 1.242 to 0.341, showing that the data is getting more precise.
+
+From the data, it would seem that baseline therm1 would strongly predict them2, given that by including it, the R-squared value drastically increased, covering most of the variance in data; therefore, including it could help explain a large portion of the outcome variation.
+
+### Q4.5 (5 points): Compare the R-squared values from Q4.3 and Q4.4. Why does adding therm1 increase the R-squared so dramatically? What does this tell you about how much of the variation in follow-up attitudes is explained by where people started versus the treatment?
+
+Finally, use predict() to generate predicted values from your Q4.4 model for two hypothetical
+respondents:
+
+-   Person A: treated = 1, therm1 = 50 (moderate baseline)
+
+-   Person B: treated = 0, therm1 = 50 (same baseline, no treatment)
+
+What is the predicted difference in their Wave 2 attitudes?
+
+```{r}
+pred_examples <- data.frame(treated = c(1, 0),
+                           therm1  = c(50, 50))
+predict(fit_grs2_reg2, newdata = pred_examples)
+
+pred_vals <- predict(fit_grs2_reg2, newdata = pred_examples)
+
+pred_difference <- pred_vals[1] - pred_vals[2]
+pred_difference
+```
+
+*Your interpretation:*
+
+I wrote about this a tad in the previous answer, but adding therm1 increases the R-squared so dramatically because it is a strong predictor of the therm2. This would show that baseline attitudes strongly predict follow-up attitudes, explaining most of the variation in therm2. This means that the treatment only accounts for a smaller portion of the total variation in data.
+
+Using the predicted values, the predicted difference in their Wave 2 attitudes is 2.459, which is the exact same as the slope of the treated coefficient. This would be the estimated treatment effect from this regression.
