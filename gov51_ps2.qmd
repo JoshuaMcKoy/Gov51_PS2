@@ -4,6 +4,10 @@ format: pdf
 editor: visual
 ---
 
+Joshua Stewart
+
+Github Link: <https://github.com/JoshuaMcKoy/Gov51_PS2>
+
 # 1 Part 1: The original Study (20 Points)
 
 *In this section, you’ll analyze LaCour’s data as if the study were real. This is what researchers did when the paper first came out.*
